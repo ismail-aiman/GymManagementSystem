@@ -3,7 +3,7 @@
     ViewData["Title"] = "Edit plan";
     Layout = "_Layout";
 }
-}
+
 <div class="page-head">
     <div>
         <h1 class="page-title">Edit plan</h1>
@@ -52,4 +52,8 @@
         <button type="submit" class="btn-r btn-primary-r"><i class="bi bi-check2"></i> Save plan</button>
     </div>
 </form>
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial"/>
+}
 
