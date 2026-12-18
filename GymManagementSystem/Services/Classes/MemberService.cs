@@ -8,20 +8,23 @@ namespace GymManagementSystem.Services.Classes
 {
     public class MemberService : IMemberService
     {
-        private readonly IGenericRepository<Member, int> _memberRepository;
+        private readonly IMemberRepository _memberRepository;
         private readonly IMembershipRepository _membershipRepository;
         private readonly IMapper _mapper;
+        private readonly IAttachmentService _attachmentService;
 
         public MemberService(
-            IGenericRepository<Member, int> memberRepository,
+            IMemberRepository memberRepository,
 
             IMembershipRepository membershipRepository,
-            IMapper mapper
+            IMapper mapper,
+            IAttachmentService attachmentService
             )
         {
             this._memberRepository = memberRepository;
             this._membershipRepository = membershipRepository;
             this._mapper = mapper;
+            this._attachmentService = attachmentService;
         }
 
         public async Task<bool> CreateMemberAsync(CreateMemberViewModel createMember, CancellationToken ct = default)
@@ -29,8 +32,18 @@ namespace GymManagementSystem.Services.Classes
             if (await _memberRepository.AnyAsync(m => m.Email == createMember.Email)) return false;
             if (await _memberRepository.AnyAsync(m => m.Phone == createMember.Phone)) return false;
 
+            using var stream = createMember.PhotoFile.OpenReadStream();
+
+            var photo = await _attachmentService.UploadAsync(stream, createMember.PhotoFile.FileName, "MembersPictures", ct);
+
             var member = _mapper.Map<Member>(createMember);
-            return await _memberRepository.AddAsync(member)>0;
+            member.Photo = photo;
+            var result = await _memberRepository.AddAsync(member)>0;
+            if(result == false) 
+            {
+                _attachmentService.Delete(member.Photo, "MembersPictures");
+            }
+            return result;
         }
 
         public async Task<bool> DeleteMemberAsync(int id, CancellationToken ct = default)
@@ -41,7 +54,12 @@ namespace GymManagementSystem.Services.Classes
             var flag = await _membershipRepository.AnyAsync(m => m.Id == id && m.EndDate > DateTime.Now,ct);
             if (flag) return false;
 
-            return await _memberRepository.DeleteAsync(member, ct) > 0;
+            var result = await _memberRepository.DeleteAsync(member, ct) > 0;
+            if(result && member.Photo is not null) 
+            {
+                _attachmentService.Delete(member.Photo, "MembersPictures");
+            }
+            return result;
         }
 
         public async Task<IEnumerable<MemberViewModel>> GetAllMembersAsync(CancellationToken ct = default)
@@ -64,7 +82,7 @@ namespace GymManagementSystem.Services.Classes
 
         public async Task<MemberDetailsViewModel?> GetMemberDetailsAsync(int id, CancellationToken ct = default)
         {
-            var member = await _memberRepository.GetById(id, ct);
+            var member = await _memberRepository.GetMemberWithCurrentOrUpcomingMembershipAsync(id, DateTime.Now, ct);
             if (member == null) return null;
             //var memberViewModel = new MemberDetailsViewModel()
             //{
@@ -78,6 +96,11 @@ namespace GymManagementSystem.Services.Classes
             //};
             var memberViewModel = _mapper.Map<MemberDetailsViewModel>(member);
             return memberViewModel;
+        }
+
+        public async Task<string?> GetMemberPhotoAsync(int memberId, CancellationToken ct = default)
+        {
+            return await _memberRepository.GetPhotoAsync(memberId,ct);
         }
 
         public async Task<UpdateMemberViewModel?> GetMemberToUpdateAsync(int id, CancellationToken ct = default)

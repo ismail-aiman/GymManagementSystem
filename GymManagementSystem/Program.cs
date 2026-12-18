@@ -20,6 +20,8 @@ namespace GymManagementSystem
             builder.Services.AddScoped<IPlanRepository,PlanRepository>();
             builder.Services.AddScoped<IMembershipRepository,MembershipRepository>();
             builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+            builder.Services.AddScoped<IAttachmentService, AttachmentService>();
+
 
             builder.Services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
 

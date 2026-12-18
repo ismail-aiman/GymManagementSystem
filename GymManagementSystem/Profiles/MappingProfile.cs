@@ -10,6 +10,7 @@ namespace GymManagementSystem.Profiles
         public MappingProfile()
         {
             MapMember();
+            Membership();
         }
         private void MapMember() 
         {
@@ -51,8 +52,11 @@ namespace GymManagementSystem.Profiles
             CreateMap<Membership, MembershipViewModel>()
                 .ForMember(d=>d.MemberName, opt => opt.MapFrom(s=>s.Member.Name))
                 .ForMember(d => d.PlanName, opt => opt.MapFrom(s => s.Plan.Name))
-
                 ;
+
+            CreateMap<Member, MemberSelectListViewModel>();
+            CreateMap<Plan, PlanSelectListViewModel>();
         }
+
     }
 }
